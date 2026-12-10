@@ -1,0 +1,25 @@
+# Model roster: open-source EEG foundation models loaded directly from their public checkpoints
+# (safetensors, Hugging Face Hub, braindecode 2.1.0). Input spec per model: eegness/encoders/fm.py.
+# Checkpoint commits and sizes: results/checkpoints.json.  bench = name in EEG-FM-Bench / AdaBrain-Bench.
+models:
+  - {name: bendr,       repo: braindecode/braindecode-bendr,                 year: 2021, objective: contrastive,              bench: BENDR}
+  - {name: biot,        repo: braindecode/biot-pretrained-six-datasets-18chs, year: 2023, objective: contrastive+supervised,   bench: BIOT}
+  - {name: labram,      repo: braindecode/labram-pretrained,                 year: 2024, objective: masked VQ-token,          bench: LaBraM}
+  - {name: eegpt,       repo: braindecode/eegpt-pretrained,                  year: 2024, objective: alignment+masked recon,   bench: EEGPT}
+  - {name: signaljepa,  repo: braindecode/signal-jepa,                       year: 2024, objective: JEPA}
+  - {name: cbramod,     repo: braindecode/cbramod-pretrained,                year: 2025, objective: masked recon,             bench: CBraMod}
+  - {name: codebrain,   repo: braindecode/codebrain-pretrained,              year: 2025, objective: tokenizer+masked code}
+  - {name: reve,        repo: brain-bzh/reve-base,                           year: 2025, objective: MAE (4D pos. enc.),       bench: REVE}
+  - {name: luna,        repo: PulpBio/LUNA (LUNA_base),                      year: 2025, objective: masked recon (topology-agnostic)}
+  - {name: brainomni,   repo: braindecode/brainomni-tiny-pretrained,         year: 2025, objective: tokenizer+masked (EEG+MEG)}
+  - {name: eegdino,     repo: braindecode/eegdino-small-pretrained,          year: 2025, objective: self-distillation (DINO)}
+  - {name: steegformer, repo: braindecode/STEEGFormer-small,                 year: 2025, objective: MAE}
+  - {name: neurorvq,    repo: braindecode/neurorvq-eeg-pretrained,           year: 2025, objective: RVQ tokens+masked}
+  - {name: zuna,        repo: braindecode/ZUNA,                              year: 2026, objective: encoder-decoder rectified flow}
+  - {name: pratibha2,   repo: braindecode/pratibha2-pretrained,              year: 2026, objective: masked modelling}
+  - {name: axon,        repo: MannasAI/axon-eeg,                             year: 2026, objective: masked modelling}
+excluded:
+  - {name: epint,   reason: "patch-wise LayerNorm fixes the input to exactly 12 s; cannot read the 10-s page"}
+  - {name: csbrain, reason: "no public checkpoint (EEG-FM-Bench model)"}
+arms: [pretrained, random-init twin (seed 0, same config), pretrained with per-channel z-score input]
+references: [constant, waveform, bandpower, oracle_csd, oracle_matched_filter, oracle_beamformer_mf, oracle_conjunctive, ideal_reader, randconv]

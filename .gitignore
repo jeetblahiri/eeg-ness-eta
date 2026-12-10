@@ -1,0 +1,17 @@
+# outputs, data and caches are never committed
+results/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.npz
+*.npy
+*.pt
+*.pth
+*.safetensors
+*.edf
+*.mat
+*.fdt
+*.set
+*.log
+.DS_Store
