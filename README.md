@@ -43,6 +43,31 @@ All data are public. Data and caches live under `~/eeg_data/` (set `EEGNESS_DATA
 | TUSZ v2.0.3 | Licensed by the Neural Engineering Data Consortium; not redistributable. Copy `eegness/montage.py` next to `scripts/tusz_extract.py`, run `python -I tusz_extract.py <tusz_root>/v2.0.3/edf tusz_windows.npz` where the corpus is stored (numpy and scipy only), and put the output in `~/eeg_data/study2/`. |
 | Model checkpoints | `python scripts/fetch_checkpoints.py` downloads them from the Hugging Face Hub and records the commit hashes. |
 
+## Score your own model
+
+`score_encoder` takes a frozen encoder and returns η, the three family scores, δ75 per family and 95% bootstrap CIs. It needs only vepiset and EEGMMIDB: the first call builds the banks from them and caches them in `~/eeg_data/eta_banks`. Run from the repository root:
+
+```python
+import numpy as np
+from eegness import score_encoder
+
+def log_power(x):                           # x: [batch, 19, 2000], µV at 200 Hz
+    return np.log(x.var(axis=-1) + 1e-6)    # -> [batch, 19]
+
+result = score_encoder(log_power)
+print(result)                               # result.eta, .families, .delta75, .ci
+```
+
+The encoder gets 10-s windows of the 19 10-20 channels in the order of `eegness.montage.CH_NAMES_1020`, common-average referenced. A plain function like the one above is enough for fixed features. For a network, pass any object with `encode(x, ch_names, fs)` that returns `{"mean": embeddings}` (see `eegness/encoders/base.py`), and do your model's own resampling, scaling and channel mapping inside it, as `eegness/encoders/fm.py` does for the 15 models in the paper. With the default settings the bootstrap draws are the paper's, so your CIs are paired with its numbers.
+
+From the command line, `scripts/score_model.py` scores a model from the paper by name or Hugging Face id, or your own code as `module:callable`. It prints the same numbers and, when the architecture can be re-initialised, the random-initialisation twin's η and Δη with a paired CI:
+
+```bash
+.venv/bin/python scripts/score_model.py braindecode/labram-pretrained
+```
+
+For your own encoder, give it a `random_init(seed)` method that returns the twin, or let the script reset every torch module with `reset_parameters()`.
+
 ## Run
 
 **Study 1.** The banks are built and cached on first use. Embedding all models, twins and references takes about 1.5 h on an Apple-silicon laptop:
@@ -93,6 +118,7 @@ The `eegness` package:
 |---|---|
 | `abx.py` | The index: ABX triplets, control variate, family scores, thresholds, two-way cluster bootstrap. |
 | `abxbanks.py` | The real-EEG banks: state morph, IED templates and insertion, reflection. |
+| `scoring.py` | `score_encoder`: η of any encoder in one call. |
 | `references.py` | The eight reference feature sets. |
 | `natural_criteria.py` | The natural-window criteria. |
 | `embeddings.py` | Embedding loading. |
