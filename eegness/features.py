@@ -104,7 +104,7 @@ def tangent_features(covs: np.ndarray, ref: np.ndarray | None = None) -> np.ndar
 
 
 class CSDOracle:
-    """The cross-spectral oracle: per-band CAR-projected covariances mapped to the tangent space
+    """The cross-spectral reference: per-band CAR-projected covariances mapped to the tangent space
     at the reference-set mean. Any function of the cross-periodogram is T5-invariant; this one
     is also exactly reference-invariant (CAR) and invariant to invertible channel mixing when
     distances are measured with the AIR metric."""

@@ -1,11 +1,11 @@
-"""Study 2, Addendum A (STUDY2_ADDENDUM_A.md): score the TUSZ bank and test E6-E8.
+"""Study 2, Addendum A: score the TUSZ bank and test E6-E8.
 
     python scripts/score_tusz.py
 
 Per encoder: R_seiz (within patient, P(an ictal window from ANOTHER seizure event is nearer than an
 interictal window), averaged over ictal windows, then patients) and kNN_seiz (cross-patient k-nearest
 neighbours, balanced accuracy, tie = 1/2). Predictors: Study 1's frozen eta and Delta eta.
-Holm runs jointly over E1-E8 (STUDY2_PREREG.md §4, Addendum A §4) once analysis_s2.json exists.
+Holm runs jointly over E1-E8 (as registered) once analysis_s2.json exists.
 Output: results/study2/{scores_tusz.json, analysis_tusz.json, tables_tusz.md}.
 """
 from __future__ import annotations
@@ -22,11 +22,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from stats_util import holm  # noqa: E402
-from eegness.crit3 import _mw  # noqa: E402
-from score_s2 import K_PRIMARY, K_SECONDARY, OUT, S1_FILE, S1_SHA, encoders, knn, load, meta, rho  # noqa: E402
+from eegness.natural_criteria import _mw  # noqa: E402
+from score_study2 import K_PRIMARY, K_SECONDARY, OUT, S1_FILE, S1_SHA, encoders, knn, load, meta, rho  # noqa: E402
 
 BANK = "tusz_nat"
-FREEZE_SHA = "9e2b7074e3348730fe3fdad90f7c3449f6b7bac181ace5abee0c3f06a503a155"   # ADDENDUM_A_FREEZE.txt
+FREEZE_SHA = "9e2b7074e3348730fe3fdad90f7c3449f6b7bac181ace5abee0c3f06a503a155"   # hash of the frozen Addendum A
 
 
 def R_seiz(X, M, same_event: bool = False) -> dict:

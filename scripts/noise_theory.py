@@ -9,7 +9,7 @@ and noise that removes a fixed fraction of eta needs sd proportional to D^(1/4).
 Checks: (1) eta -> 0 as sd grows, for every functional encoder; (2) the rank correlation of D with
 the fraction of eta kept at sd = 1 (V4's setting); (3) the spread of the kept fraction across
 encoders, with sd rescaled as sd * (D / 256)^(1/4) versus unscaled.
-Output: results/eta_v3/noise_theory.json
+Output: results/eta/noise_theory.json
 """
 from __future__ import annotations
 
@@ -22,25 +22,25 @@ from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from eegness import eta3, io3  # noqa: E402
+from eegness import abx, embeddings  # noqa: E402
 
 SDS = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)
-OUT = ROOT / "results" / "eta_v3" / "noise_theory.json"
+OUT = ROOT / "results" / "eta" / "noise_theory.json"
 
 
 def main():
-    S = json.loads((ROOT / "results" / "eta_v3" / "scores.json").read_text())["encoders"]
+    S = json.loads((ROOT / "results" / "eta" / "scores.json").read_text())["encoders"]
     R = json.loads(OUT.read_text()) if OUT.exists() else {}
     for e, v in S.items():
         if not v["functional"] or e in R:
             continue
-        inp = io3.inputs(e, "AB")
+        inp = embeddings.inputs(e, "AB")
         if inp is None:
             continue
         Zs, Ms = inp
         D = int(next(iter(Zs["event"].values())).shape[1])
         R[e] = {"D": D, "eta0": v["eta"],
-                "eta": {str(sd): eta3.score({b: eta3.add_noise(Z, sd, seed=7) for b, Z in Zs.items()}, Ms, n_boot=0).eta
+                "eta": {str(sd): abx.score({b: abx.add_noise(Z, sd, seed=7) for b, Z in Zs.items()}, Ms, n_boot=0).eta
                         for sd in SDS}}
         print(f"{e:24s} D={D:5d} " + " ".join(f"{R[e]['eta'][str(sd)]:+.3f}" for sd in SDS), flush=True)
         OUT.write_text(json.dumps(R, indent=1))

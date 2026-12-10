@@ -18,4 +18,4 @@ models:
   - {name: pratibha2,   repo: braindecode/pratibha2-pretrained,              year: 2026, objective: masked modelling}
   - {name: axon,        repo: MannasAI/axon-eeg,                             year: 2026, objective: masked modelling}
 arms: [pretrained, random-init twin (seed 0, same config; seeds 1-2 for robustness)]
-references: [constant, waveform, bandpower, bandpower_global, spike, expert, csd, randconv]   # eegness/refs3.py
+references: [constant, waveform, bandpower, bandpower_global, spike, expert, csd, randconv]   # eegness/references.py

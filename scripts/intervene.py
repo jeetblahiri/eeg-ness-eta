@@ -1,4 +1,4 @@
-"""M4 (ETA_V3_SPEC.md §7): is eta v3 a usable design target?
+"""M4: is eta a usable design target?
 
 For each functional pretrained model, a linear head (D -> 64) is trained on the frozen embedding of
 one patient half and tested on the other (then the halves swap; results are averaged).
@@ -12,16 +12,16 @@ Arms:
                       vs other state; IED vs IED-free; eyes open vs closed)
 Loss: mean softplus(margin + d(z_X, z_A) - d(z_X, z_B)), d = cosine distance on the head's output.
 
-POST-HOC arm (declared deviation, ETA_V3_RESULTS.md §Deviations; not pre-registered):
+POST-HOC arm (declared deviation D1 in the paper; not pre-registered):
     eta_cv_head       maximises the smoothed eta itself: mean over the same triplets of
                       sigmoid((d_XB - d_XA)/t) - sigmoid((d_XB0 - d_XA)/t), d = Euclidean on the
                       head's output (eta's own metric), t = 0.05 x the median X-A distance (detached).
                       Added because the pre-registered loss ignores B0 and is minimised by memorising
                       the third window at sub-threshold levels (training-half eta falls; see results).
                       Its setting was fixed after an 8-setting grid on LaBraM (reported).
-Evaluation on the held-out half: eta v3 and the natural criteria R_state, R_IED, R_region.
+Evaluation on the held-out half: eta and the natural criteria R_state, R_IED, R_region.
 
-    python scripts/intervene_v3.py   -> results/eta_v3/e4_intervention.json
+    python scripts/intervene.py   -> results/eta/e4_intervention.json
 """
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ import torch
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from eegness import bank3, crit3, eta3, io3  # noqa: E402
+from eegness import abxbanks, natural_criteria, abx, embeddings  # noqa: E402
 
-OUT = io3.OUT
+OUT = embeddings.OUT
 K, EPOCHS, LR, WD, MARGIN = 64, 300, 1e-3, 1e-2, 0.05
 ARMS = ("frozen", "pca64", "random_negative", "eta_head", "natural_pair", "eta_cv_head")
 TAU = 0.05
@@ -48,10 +48,10 @@ CRITS = ("R_state", "R_vig", "R_rea", "R_IED", "R_region")
 def eta_triplets(Zs: dict, rng, random_negative: bool) -> list[tuple]:
     """(bank, X key, A key, B key, B index) for every family, level and order (B_0 not used)."""
     out = []
-    for f in eta3.FAMILIES:
-        for b in eta3.FAMILY_BANKS[f]:
+    for f in abx.FAMILIES:
+        for b in abx.FAMILY_BANKS[f]:
             N = len(Zs[b]["x1" if f == "state" else "b1"])
-            for trips in eta3.triplets(f, len(eta3.LADDERS[f])):
+            for trips in abx.triplets(f, len(abx.LADDERS[f])):
                 for x, a, bb, _ in trips:
                     idx = np.arange(N)
                     if random_negative:
@@ -63,7 +63,7 @@ def eta_triplets(Zs: dict, rng, random_negative: bool) -> list[tuple]:
 def natural_triplets(Xv, mv, Xm, mm, half: str, rng, n_max: int = 6000):
     """Index triplets (X, A, B) into the stacked natural windows [vepiset; EEGMMIDB] of one half."""
     pat, lab, st = (np.asarray(mv[k]) for k in ("subject", "label", "state"))
-    keep = np.isin(pat, list(crit3.half_patients(half)))
+    keep = np.isin(pat, list(natural_criteria.half_patients(half)))
     T = []
     for p in np.unique(pat[keep]):
         neg = np.nonzero((pat == p) & (lab == 0) & (st >= 0))[0]
@@ -82,7 +82,7 @@ def natural_triplets(Xv, mv, Xm, mm, half: str, rng, n_max: int = 6000):
                     T.append((i, rng.choice(ng[ng != i]), rng.choice(pos)))
     off = len(Xv)
     sub, sm = np.asarray(mm["subject"]), np.asarray(mm["state"])
-    A, B = bank3.mmi_halves()
+    A, B = abxbanks.mmi_halves()
     for s in ({"A": A, "B": B}[half]):
         idx = np.nonzero(sub == s)[0]
         for i in idx:
@@ -139,8 +139,8 @@ def heads(Zs: dict, nat: tuple, half: str, seed: int = 0) -> dict:
                        for (b, x, a, bb, _), ii in zip(trips, idx)) / len(trips)
         Wn = fit(None, loss, D, seed)
         out[arm] = (lambda Wn: (lambda X: std(X) @ Wn))(Wn)
-    cv = [(b, x, a, bb, b0) for f in eta3.FAMILIES for b in eta3.FAMILY_BANKS[f]
-          for trips in eta3.triplets(f, len(eta3.LADDERS[f])) for x, a, bb, b0 in trips]
+    cv = [(b, x, a, bb, b0) for f in abx.FAMILIES for b in abx.FAMILY_BANKS[f]
+          for trips in abx.triplets(f, len(abx.LADDERS[f])) for x, a, bb, b0 in trips]
 
     def cvloss(W):
         cache = {}
@@ -166,9 +166,9 @@ def heads(Zs: dict, nat: tuple, half: str, seed: int = 0) -> dict:
 
 def evaluate(f, Zs_te, Ms_te, nat, half_te) -> dict:
     Xv, mv, Xm, mm = nat
-    s = eta3.score({b: {k: f(v) for k, v in Z.items()} for b, Z in Zs_te.items()}, Ms_te, n_boot=0)
-    cv = crit3.vepiset_criteria(f(Xv), mv, half_te, info=False)
-    cm = crit3.mmi_criteria(f(Xm), mm, half_te, info=False)
+    s = abx.score({b: {k: f(v) for k, v in Z.items()} for b, Z in Zs_te.items()}, Ms_te, n_boot=0)
+    cv = natural_criteria.vepiset_criteria(f(Xv), mv, half_te, info=False)
+    cm = natural_criteria.mmi_criteria(f(Xm), mm, half_te, info=False)
     r = {"eta": s.eta, **{f"eta_{k}": v for k, v in s.families.items()},
          "R_vig": cv["R_vig"], "R_IED": cv["R_IED"], "R_region": cv["R_region"], "R_rea": cm["R_rea"]}
     r["R_state"] = float(np.nanmean([r["R_vig"], r["R_rea"]]))
@@ -182,14 +182,14 @@ def main():
     for e in sorted(models):
         if e in res:
             continue
-        nv, nm = io3.natural(e), io3.natural_mmi(e)
+        nv, nm = embeddings.natural(e), embeddings.natural_mmi(e)
         if nv is None or nm is None:
             continue
         nat = (nv[0].astype(np.float64), nv[1], nm[0].astype(np.float64), nm[1])
         per = {}
         for tr, te in (("A", "B"), ("B", "A")):
-            Zs_tr, _ = io3.inputs(e, tr)
-            Zs_te, Ms_te = io3.inputs(e, te)
+            Zs_tr, _ = embeddings.inputs(e, tr)
+            Zs_te, Ms_te = embeddings.inputs(e, te)
             H = heads({b: {k: v.astype(np.float64) for k, v in Z.items()} for b, Z in Zs_tr.items()}, nat, tr)
             per[f"{tr}->{te}"] = {arm: evaluate(H[arm], Zs_te, Ms_te, nat, te) for arm in ARMS}
         res[e] = {arm: {k: float(np.mean([per[d][arm][k] for d in per])) for k in per["A->B"][arm]} for arm in ARMS}

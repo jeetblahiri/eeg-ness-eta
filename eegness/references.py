@@ -1,4 +1,4 @@
-"""Reference readers for eta v3: the scale's anchors, all hand-specified (no training).
+"""Reference readers for eta: the scale's anchors, all hand-specified (no training).
 
     constant          collapse; eta = 0 by construction (V1)
     waveform          the identity map (raw signal, 50 Hz): what the input space already resolves
@@ -8,7 +8,7 @@
                       nonlinear energy (Teager) and maximum 100-ms line length, 3-35 Hz, log
     expert            bandpower + spike, each block z-scored on unmanipulated windows and weighted
                       1/sqrt(dim) so both blocks count equally
-    csd               cross-spectral (covariance tangent-space) oracle
+    csd               cross-spectral (covariance tangent-space) features
     randconv          random-init convolutional encoder (architecture without learning)
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ def bandpower_global(fs: float):
     return f
 
 
-def make_refs3(fs: float, x_ref: np.ndarray) -> dict:
+def make_refs(fs: float, x_ref: np.ndarray) -> dict:
     from .encoders.baselines import RandomConvEncoder
     encs = {
         "constant": FunctionEncoder("constant", lambda x: np.ones((len(x), 4))),

@@ -7,16 +7,16 @@ interictal epileptiform discharges (IEDs) and wake/sleep annotations.
 
 IEDBank: natural 10-s windows, IED-positive (centred on a marked IED, +-2 s jitter) and IED-negative
 (no mark within the window +-1 s); meta = patient, label, state, region. These are the windows of the
-natural-window criteria R_IED and R_region; eegness/bank3.py builds the eta banks from the same recordings.
+natural-window criteria R_IED and R_region; eegness/abxbanks.py builds the eta banks from the same recordings.
 """
 from __future__ import annotations
-from pathlib import Path
 import numpy as np
+from . import DATA
 from . import operators as ops
 from .montage import CH_NAMES_1020
 
 
-ROOT = Path.home() / "eeg_data" / "vepiset"
+ROOT = DATA / "vepiset"
 
 
 MAT_DIR = ROOT / "MAT_Files"

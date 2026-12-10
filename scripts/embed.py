@@ -1,10 +1,10 @@
-"""Embed the eta v3 banks (eegness/bank3.py) with the references and every open EEG foundation model.
+"""Embed the eta banks (eegness/abxbanks.py) with the references and every open EEG foundation model.
 
-    python scripts/embed_v3.py --refs --ieds            # references, all models and twins, natural IED windows
-    python scripts/embed_v3.py --refs --models          # references only
-    python scripts/embed_v3.py --models reve            # one model, pretrained + random-init twin
+    python scripts/embed.py --refs --ieds            # references, all models and twins, natural IED windows
+    python scripts/embed.py --refs --models          # references only
+    python scripts/embed.py --models reve            # one model, pretrained + random-init twin
 
-Embeddings -> results/eta_v3/emb_<bank>/<encoder>.npz (one file per encoder and bank; reruns skip
+Embeddings -> results/eta/emb_<bank>/<encoder>.npz (one file per encoder and bank; reruns skip
 existing files). Input scaling: the 'bank_maxabs' convention uses one fixed constant for every bank,
 the 99.9th percentile of |x| over the natural vepiset windows, so a model sees identical input units in every bank.
 """
@@ -27,7 +27,7 @@ import numpy as np  # noqa: E402
 
 ORDER = ["biot", "labram", "cbramod", "codebrain", "eegdino", "reve", "pratibha2", "axon", "luna", "signaljepa",
          "eegpt", "brainomni", "steegformer", "neurorvq", "bendr"]
-OUT = ROOT / "results" / "eta_v3"
+OUT = ROOT / "results" / "eta"
 
 
 def ref_maxabs() -> float:
@@ -52,12 +52,12 @@ def save(path: Path, E: dict, meta: dict):
 
 
 def main():
-    from eegness import bank3
+    from eegness import abxbanks
     from eegness.encoders.fm import FMEncoder
-    from eegness.refs3 import make_refs3
+    from eegness.references import make_refs
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--banks", nargs="*", default=list(bank3.BANKS))
+    ap.add_argument("--banks", nargs="*", default=list(abxbanks.BANKS))
     ap.add_argument("--models", nargs="*", default=list(ORDER))
     ap.add_argument("--arms", nargs="*", default=["pre", "ri0"])
     ap.add_argument("--refs", action="store_true")
@@ -67,7 +67,7 @@ def main():
     args = ap.parse_args()
     t0 = time.time()
     scale = ref_maxabs()
-    banks = {b: bank3.make_bank(b) for b in args.banks}
+    banks = {b: abxbanks.make_bank(b) for b in args.banks}
     if args.ieds:
         from eegness.vepiset import IEDBank
         banks["ieds"] = IEDBank()
@@ -78,7 +78,7 @@ def main():
             np.savez(out / "meta.npz", **bank.meta())
         print(f"bank {b}: N={len(bank.get(bank.keys[0]))} x {len(bank.keys)} keys", flush=True)
         if args.refs:
-            for name, enc in make_refs3(bank.fs, bank.unmanipulated()).items():
+            for name, enc in make_refs(bank.fs, bank.unmanipulated()).items():
                 f = out / f"ref_{name}.npz"
                 if f.exists():
                     continue
@@ -111,7 +111,7 @@ def main():
             except Exception as e:
                 print(f"  fm  {name:16s} FAILED {type(e).__name__}: {str(e)[:300]}", flush=True)
             print(f"  -- {name} total {time.time() - t:.0f}s", flush=True)
-    print(f"DONE embed_v3 in {(time.time() - t0) / 60:.1f} min", flush=True)
+    print(f"DONE embed in {(time.time() - t0) / 60:.1f} min", flush=True)
 
 
 if __name__ == "__main__":

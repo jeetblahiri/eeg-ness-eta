@@ -1,7 +1,7 @@
-"""Embed the Study 2 banks (eegness/ext2.py; STUDY2_PREREG.md) with the Study 1 references and FMs.
+"""Embed the Study 2 banks (eegness/external.py) with the Study 1 references and FMs.
 
-    python scripts/embed_s2.py --banks lemon_state lemon_nat      # LEMON only
-    python scripts/embed_s2.py                                    # everything
+    python scripts/embed_study2.py --banks lemon_state lemon_nat      # LEMON only
+    python scripts/embed_study2.py                                    # everything
 
 Same encoders, encoder protocol and input scaling (Study 1's fixed ref_maxabs) as Study 1.
 References with fitted parts are refitted on each Study 2 bank's own unmanipulated windows, as in
@@ -25,18 +25,18 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import numpy as np  # noqa: E402
 
-from embed_v3 import ORDER, embed, ref_maxabs, save  # noqa: E402
+from embed import ORDER, embed, ref_maxabs, save  # noqa: E402
 
 OUT = ROOT / "results" / "study2"
 
 
 def main():
-    from eegness import ext2
+    from eegness import external
     from eegness.encoders.fm import FMEncoder
-    from eegness.refs3 import make_refs3
+    from eegness.references import make_refs
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--banks", nargs="*", default=list(ext2.BANKS2))
+    ap.add_argument("--banks", nargs="*", default=list(external.BANKS))
     ap.add_argument("--models", nargs="*", default=list(ORDER))
     ap.add_argument("--arms", nargs="*", default=["pre", "ri0"])
     ap.add_argument("--no-refs", action="store_true")
@@ -44,7 +44,7 @@ def main():
     args = ap.parse_args()
     t0 = time.time()
     scale = ref_maxabs()
-    banks = {b: ext2.make_bank2(b) for b in args.banks}
+    banks = {b: external.make_bank(b) for b in args.banks}
     for b, bank in banks.items():
         out = OUT / f"emb_{b}"
         out.mkdir(parents=True, exist_ok=True)
@@ -52,7 +52,7 @@ def main():
             np.savez(out / "meta.npz", **bank.meta())
         print(f"bank {b}: N={len(bank.get(bank.keys[0]))} x {len(bank.keys)} keys", flush=True)
         if not args.no_refs:
-            for name, enc in make_refs3(bank.fs, bank.unmanipulated()).items():
+            for name, enc in make_refs(bank.fs, bank.unmanipulated()).items():
                 f = out / f"ref_{name}.npz"
                 if f.exists():
                     continue
@@ -85,7 +85,7 @@ def main():
             except Exception as e:
                 print(f"  fm  {name:16s} FAILED {type(e).__name__}: {str(e)[:300]}", flush=True)
             print(f"  -- {name} total {time.time() - t:.0f}s", flush=True)
-    print(f"DONE embed_s2 in {(time.time() - t0) / 60:.1f} min", flush=True)
+    print(f"DONE embed_study2 in {(time.time() - t0) / 60:.1f} min", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""The EEG-ness index, version 3 (ETA_V3_SPEC.md).
+"""The EEG-ness index eta.
 
 Definition. An EEG window is one realisation of a brain process. Its meaning is the process
 (background state, transient events, their location); the particular sample path is not. A
@@ -10,7 +10,7 @@ discriminability used to evaluate speech representations.
 
     X, A     two independent real windows with the same meaning (same patient, same state)
     B_delta  a third real window of that patient and state with one meaning changed by delta,
-             delta in natural units (bank3): lambda = fraction of the patient's own state change,
+             delta in natural units (abxbanks): lambda = fraction of the patient's own state change,
              alpha = multiple of a real IED's natural amplitude
     d        Euclidean distance in the model's own embedding space (invariant to rotation,
              translation and isotropic scaling of the embedding)
@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .bank3 import AMP_LADDER, STATE_LADDER
+from .abxbanks import AMP_LADDER, STATE_LADDER
 
 FAMILIES = ("state", "event", "where")
 LADDERS = {"state": STATE_LADDER, "event": AMP_LADDER, "where": AMP_LADDER}

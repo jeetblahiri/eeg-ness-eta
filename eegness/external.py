@@ -1,8 +1,8 @@
-"""Study 2 data (STUDY2_PREREG.md): LEMON (new centre) and EEGMMIDB-new (new subjects).
+"""Study 2 data: LEMON (new centre) and EEGMMIDB-new (new subjects).
 
 Each subject becomes the same structure Study 1 uses for EEGMMIDB ({'x': signal [19, T] in uV at
 200 Hz, CAR; 'windows': {0: eyes-open starts, 1: eyes-closed starts}; 'index': int}), so the
-Study 1 bank classes (bank3.StateBank, bank3.NaturalBank) apply unchanged.
+Study 1 bank classes (abxbanks.StateBank, abxbanks.NaturalBank) apply unchanged.
 """
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bank3
+from . import DATA, abxbanks
 from . import vepiset as V
 from .montage import CH_NAMES_1020, interpolate_missing
 
-FS = bank3.FS
-LEMON_DIR = Path.home() / "eeg_data" / "lemon_s3"
-CACHE = Path.home() / "eeg_data" / "study2"
+FS = abxbanks.FS
+LEMON_DIR = DATA / "lemon_s3"
+CACHE = DATA / "study2"
 BLOCK_OFFSETS = (6.0, 16.0, 26.0, 36.0)      # window starts within each 1-min block (prereg D1)
 NATURAL_OFFSET = 16.0                         # the natural window of each block
 GAP_S = 20.0                                  # zeros between the EO and EC signals (never windowed)
@@ -82,8 +82,8 @@ def _block_windows(edges, offsets, x, t_shift: float = 0.0) -> list[float]:
     for a, b in zip(edges[:-1], edges[1:]):
         for o in offsets:
             t = a + o
-            if t - bank3.CTX_S >= a + EDGE_S and t + bank3.WIN_S + bank3.CTX_S <= b - EDGE_S:
-                if V._ok(bank3.window(x, t)):
+            if t - abxbanks.CTX_S >= a + EDGE_S and t + abxbanks.WIN_S + abxbanks.CTX_S <= b - EDGE_S:
+                if V._ok(abxbanks.window(x, t)):
                     out.append(round(t + t_shift, 4))
     return out
 
@@ -140,7 +140,7 @@ def mmi_new_ids() -> list[int]:
     import mne
     from mne.datasets import eegbci
     mne.set_log_level("ERROR")
-    used = set(bank3.mmi_subjects())
+    used = set(abxbanks.mmi_subjects())
     out = []
     root = Path.home() / "mne_data"
     for s in range(1, 110):
@@ -166,7 +166,7 @@ def mmi_new_subjects() -> dict:
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / "eegmmidb_new_200hz.npz"
     if not f.exists():
-        from .realeta import load_eegmmidb
+        from .eegmmidb import load_eegmmidb
         d = load_eegmmidb(mmi_new_ids())
         np.savez(f, **{f"s{s}|{c}": d[s][c].astype(np.float32) for s in d for c in ("EO", "EC")})
     z = np.load(f)
@@ -175,45 +175,45 @@ def mmi_new_subjects() -> dict:
         eo, ec = z[f"s{s}|EO"], z[f"s{s}|EC"]
         off = eo.shape[1] / FS + GAP_S
         x = np.concatenate([eo, np.zeros((19, int(GAP_S * FS)), np.float32), ec], 1)
-        ok = lambda sig, t: (t + bank3.WIN_S + bank3.CTX_S) * FS <= sig.shape[1] and V._ok(bank3.window(sig, t))
+        ok = lambda sig, t: (t + abxbanks.WIN_S + abxbanks.CTX_S) * FS <= sig.shape[1] and V._ok(abxbanks.window(sig, t))
         out[s] = {"x": x, "index": 30000 + s,
-                  "windows": {0: [t for t in bank3.MMI_T0 if ok(eo, t)], 1: [t + off for t in bank3.MMI_T0 if ok(ec, t)]}}
+                  "windows": {0: [t for t in abxbanks.MMI_T0 if ok(eo, t)], 1: [t + off for t in abxbanks.MMI_T0 if ok(ec, t)]}}
     return out
 
 
 # ------------------------------------------------------------------------------------ banks
-BANKS2 = ("lemon_state", "lemon_nat", "mmi2_state", "mmi2_nat")
-BANK_DIR2 = Path.home() / "eeg_data" / "study2_banks"
+BANKS = ("lemon_state", "lemon_nat", "mmi2_state", "mmi2_nat")
+BANK_DIR = DATA / "study2_banks"
 
 
-def make_bank2(name: str, cache: bool = True):
-    f = BANK_DIR2 / f"{name}.npz"
-    cls = bank3.StateBank if name.endswith("_state") else bank3.NaturalBank
+def make_bank(name: str, cache: bool = True):
+    f = BANK_DIR / f"{name}.npz"
+    cls = abxbanks.StateBank if name.endswith("_state") else abxbanks.NaturalBank
     if cache and f.exists():
         return cls.load(f, name)
     if name == "lemon_state":
-        bank = bank3.StateBank(name, lemon_subjects()[0], k=2, min_sep=30.0, reuse=False)
+        bank = abxbanks.StateBank(name, lemon_subjects()[0], k=2, min_sep=30.0, reuse=False)
     elif name == "lemon_nat":
-        bank = bank3.NaturalBank(name, lemon_subjects()[1])
+        bank = abxbanks.NaturalBank(name, lemon_subjects()[1])
     elif name == "mmi2_state":
-        bank = bank3.StateBank(name, mmi_new_subjects(), k=3, min_sep=10.0, reuse=True)
+        bank = abxbanks.StateBank(name, mmi_new_subjects(), k=3, min_sep=10.0, reuse=True)
     elif name == "mmi2_nat":
-        bank = bank3.NaturalBank(name, mmi_new_subjects())
+        bank = abxbanks.NaturalBank(name, mmi_new_subjects())
     elif name == "tusz_nat":                     # Addendum A windows, cut on the server (scripts/tusz_extract.py)
         z = np.load(CACHE / "tusz_windows.npz")
-        bank = bank3.NaturalBank.__new__(bank3.NaturalBank)
+        bank = abxbanks.NaturalBank.__new__(abxbanks.NaturalBank)
         bank.name, bank.keys = name, ["x0"]
         bank.V = {"x0": z["X"].astype(np.float32)}
         bank._meta = {"subject": z["patient"], "state": z["label"], "t0": z["t0"], "event": z["event"], "rec": z["rec"]}
     else:
         raise ValueError(name)
     if cache:
-        BANK_DIR2.mkdir(parents=True, exist_ok=True)
+        BANK_DIR.mkdir(parents=True, exist_ok=True)
         bank.save(f)
     return bank
 
 
-def halves2(name: str) -> tuple[tuple, tuple]:
+def halves(name: str) -> tuple[tuple, tuple]:
     """Halves of subject *indices* for a Study 2 bank (LEMON by original ID, EEGMMIDB by number)."""
     if name.startswith("lemon"):
         st = lemon_subjects()[0]

@@ -1,4 +1,4 @@
-"""EXPLORATORY diagnostic (not pre-registered; ETA_V3_RESULTS.md): is the near-zero eta_where of
+"""EXPLORATORY diagnostic (not pre-registered): is the near-zero eta_where of
 the FMs a property of the models, or of the standard read-out, which mean-pools over all tokens
 (channels x time patches)?
 
@@ -7,8 +7,8 @@ tokens [B, C, P, d] -> mean over time patches P -> concatenated over channels ->
 The two event banks are embedded with it and scored on the event and where families
 (Euclidean distance, as for eta). Each model's own standard embedding stays the primary measure.
 
-    python scripts/spatial_readout_v3.py   -> ~/eeg_data/eta3_spatial/emb_<bank>/<name>.npz,
-                                              results/eta_v3/spatial_readout.json
+    python scripts/spatial_readout.py   -> ~/eeg_data/eta_spatial/emb_<bank>/<name>.npz,
+                                              results/eta/spatial_readout.json
 """
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from eegness import bank3, eta3, io3  # noqa: E402
+from eegness import DATA, abxbanks, abx, embeddings  # noqa: E402
 from eegness.encoders.fm import FMEncoder  # noqa: E402
 from eegness.montage import CH_NAMES_1020  # noqa: E402
-from embed_v3 import ref_maxabs  # noqa: E402
+from embed import ref_maxabs  # noqa: E402
 
-DIR = Path.home() / "eeg_data" / "eta3_spatial"
+DIR = DATA / "eta_spatial"
 MODELS = {"labram": "tokens", "cbramod": "tokens", "reve": "tokens", "pratibha2": "tokens", "axon": "tokens",
           "codebrain": "features", "biot": "tokens"}          # each a [B, C, P, d] tensor
 BANKS = ("event_A", "event_B")
@@ -53,8 +53,8 @@ class SpatialFM(FMEncoder):
 def main():
     from eegness.encoders.base import encode_batched
     scale = ref_maxabs()
-    banks = {b: bank3.make_bank(b) for b in BANKS}
-    res_f = ROOT / "results" / "eta_v3" / "spatial_readout.json"
+    banks = {b: abxbanks.make_bank(b) for b in BANKS}
+    res_f = ROOT / "results" / "eta" / "spatial_readout.json"
     res = json.loads(res_f.read_text()) if res_f.exists() else {}
     for m, key in MODELS.items():
         for arm in ("pre", "ri0"):
@@ -75,12 +75,12 @@ def main():
                 print(f"  embedded {name} spatial read-out in {time.time() - t:.0f}s", flush=True)
             Z = [np.load(files[b]) for b in BANKS]
             Zs = {"event": {k: np.concatenate([z[k] for z in Z], 0).astype(np.float64) for k in Z[0].files}}
-            Ms = {"event": {k: np.concatenate([io3.meta(b)[k] for b in BANKS], 0) for k in io3.meta(BANKS[0])}}
-            s = eta3.score(Zs, Ms, n_boot=1000, families=("event", "where"))
-            std = io3.inputs(f"fm_{name}", "AB")
-            s0 = eta3.score({"event": std[0]["event"]}, {"event": std[1]["event"]}, n_boot=0, families=("event", "where"))
+            Ms = {"event": {k: np.concatenate([embeddings.meta(b)[k] for b in BANKS], 0) for k in embeddings.meta(BANKS[0])}}
+            s = abx.score(Zs, Ms, n_boot=1000, families=("event", "where"))
+            std = embeddings.inputs(f"fm_{name}", "AB")
+            s0 = abx.score({"event": std[0]["event"]}, {"event": std[1]["event"]}, n_boot=0, families=("event", "where"))
             res[name] = {"spatial": {f: s.families[f] for f in ("event", "where")},
-                         "spatial_ci": {f: eta3.ci(s.boot[f]) for f in ("event", "where")},
+                         "spatial_ci": {f: abx.ci(s.boot[f]) for f in ("event", "where")},
                          "spatial_P_where": s.P["where"], "standard": {f: s0.families[f] for f in ("event", "where")},
                          "dim": int(Zs["event"]["b1"].shape[1])}
             r = res[name]

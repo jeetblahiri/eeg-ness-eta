@@ -1,10 +1,10 @@
-"""Study 2 (STUDY2_PREREG.md): score the external banks and test E1-E5.
+"""Study 2 (pre-registered): score the external banks and test E1-E5.
 
-    python scripts/score_s2.py
+    python scripts/score_study2.py
 
 Per encoder and dataset (LEMON, EEGMMIDB-new): eta_rea^ext (Study 1's state family, unchanged),
 R_rea^ext (Study 1's natural criterion), kNN^ext (cross-subject k-nearest-neighbour eyes open/closed,
-no training). Predictors are read from Study 1's frozen scores (results/eta_v3/scores.json).
+no training). Predictors are read from Study 1's frozen scores (results/eta/scores.json).
 Output: results/study2/scores_s2.json, results/study2/analysis_s2.json, results/study2/tables_s2.md.
 """
 from __future__ import annotations
@@ -21,13 +21,13 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from stats_util import holm, spearman_perm  # noqa: E402
-from analyse_v3 import cf_perm  # noqa: E402
-from eegness import eta3, ext2  # noqa: E402
-from eegness.crit3 import _mw  # noqa: E402
+from analyse import cf_perm  # noqa: E402
+from eegness import abx, external  # noqa: E402
+from eegness.natural_criteria import _mw  # noqa: E402
 
 OUT = ROOT / "results" / "study2"
-S1_FILE = ROOT / "results" / "eta_v3" / "scores.json"
-S1_SHA = "fe31ead24438ca9460598f9c340e19cb264719e411df10e43951737900a00685"   # PREREG_FREEZE.txt
+S1_FILE = ROOT / "results" / "eta" / "scores.json"
+S1_SHA = "fe31ead24438ca9460598f9c340e19cb264719e411df10e43951737900a00685"   # recorded in the Study 2 freeze
 N_PERM = 100_000
 N_BOOT = 2000
 DATASETS = {"lemon": ("lemon_state", "lemon_nat"), "mmi2": ("mmi2_state", "mmi2_nat")}
@@ -54,16 +54,16 @@ def encoders(bank: str) -> list[str]:
 # ------------------------------------------------------------------------------------ measures
 def eta_rea(Z, M, subjects=None, n_boot=N_BOOT) -> dict:
     if subjects is not None:
-        Z, M = eta3.subset(Z, M, np.isin(M["subject"], list(subjects)))
-    sc = eta3.score({"rea": Z}, {"rea": M}, n_boot=n_boot, families=("state",))
+        Z, M = abx.subset(Z, M, np.isin(M["subject"], list(subjects)))
+    sc = abx.score({"rea": Z}, {"rea": M}, n_boot=n_boot, families=("state",))
     out = {"eta_rea": sc.contrasts["rea"], "P": sc.P["state"], "endpoint": sc.endpoint["rea"]}
     if n_boot:
-        out["ci"] = eta3.ci(sc.boot["rea"])
+        out["ci"] = abx.ci(sc.boot["rea"])
     return out
 
 
 def R_rea(X, M, subjects) -> dict:
-    """Study 1's R_rea (crit3.mmi_criteria) on any subject set: within subject, P(a same-condition
+    """Study 1's R_rea (natural_criteria.mmi_criteria) on any subject set: within subject, P(a same-condition
     natural window is nearer than an other-condition one), averaged over anchors, then subjects."""
     E = np.asarray(X, np.float64)
     sub, st = np.asarray(M["subject"]), np.asarray(M["state"])
@@ -104,7 +104,7 @@ def score_encoder(ds: str, enc: str) -> dict | None:
     if Zs is None or Zn is None:
         return None
     Ms, Mn = meta(bs), meta(bn)
-    A, B = ext2.halves2(bs)
+    A, B = external.halves(bs)
     allsub = set(A) | set(B)
     r = {"AB": eta_rea(Zs, Ms), "A": eta_rea(Zs, Ms, A, 0), "B": eta_rea(Zs, Ms, B, 0)}
     out = {"eta_rea": r["AB"]["eta_rea"], "eta_rea_ci": r["AB"].get("ci"), "eta_rea_A": r["A"]["eta_rea"],
@@ -178,7 +178,7 @@ def analyse(S2: dict, S1: dict) -> dict:
 
 
 def table(S2, S1, A) -> str:
-    rows = ["# Study 2: external validation (STUDY2_PREREG.md)", "",
+    rows = ["# Study 2: external validation", "",
             "## Confirmatory (14 functional pretrained FMs; one-sided; Holm over E1-E5)", "",
             "| Test | statistic | rho | p | p_Holm | supported |", "|---|---|---|---|---|---|"]
     lab = {"E1": "eta_state(S1) vs R_rea(LEMON)", "E2": "eta_rea(LEMON, half) vs R_rea(LEMON, other half), cross-fitted",

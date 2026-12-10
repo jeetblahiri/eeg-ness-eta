@@ -1,10 +1,10 @@
-"""R1 (STUDY2_PREREG.md section 5): random-init twins with seeds 1 and 2.
+"""Robustness analysis R1 (Study 2 registration): random-init twins with seeds 1 and 2.
 
 The Study 1 primary results stay as frozen (seed-0 twin). This reports:
   - the seed SD of twin eta (and of each family) per model;
   - M1 with Delta eta = pretrained - mean of the three twins (sign test over functional models);
   - M2-within with Delta (eta and criteria) against the three-twin mean, per half, cross-fitted.
-Writes results/eta_v3/twin_seeds.json; never touches scores.json.
+Writes results/eta/twin_seeds.json; never touches scores.json.
 """
 from __future__ import annotations
 
@@ -19,21 +19,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from stats_util import holm  # noqa: E402
-from analyse_v3 import cf_perm  # noqa: E402
-from eegness import crit3, eta3, io3  # noqa: E402
+from analyse import cf_perm  # noqa: E402
+from eegness import natural_criteria, abx, embeddings  # noqa: E402
 
-OUT = ROOT / "results" / "eta_v3" / "twin_seeds.json"
+OUT = ROOT / "results" / "eta" / "twin_seeds.json"
 FAM_CRIT = {"state": "R_state", "event": "R_IED", "where": "R_region"}
 
 
 def score_enc(enc):
     r = {}
     for h in ("A", "B", "AB"):
-        inp = io3.inputs(enc, h)
+        inp = embeddings.inputs(enc, h)
         if inp is None:
             return None
-        s = eta3.score(*inp, n_boot=0)
-        c = crit3.criteria(enc, h, info=False)
+        s = abx.score(*inp, n_boot=0)
+        c = natural_criteria.criteria(enc, h, info=False)
         if c is None:
             return None
         r[h] = {"eta": s.eta, **s.families, **{k: v for k, v in c.items() if k in FAM_CRIT.values()}}
@@ -41,8 +41,8 @@ def score_enc(enc):
 
 
 def main():
-    S1 = json.loads((ROOT / "results" / "eta_v3" / "scores.json").read_text())["encoders"]
-    C1 = json.loads((ROOT / "results" / "eta_v3" / "criteria.json").read_text())
+    S1 = json.loads((ROOT / "results" / "eta" / "scores.json").read_text())["encoders"]
+    C1 = json.loads((ROOT / "results" / "eta" / "criteria.json").read_text())
     R = json.loads(OUT.read_text()) if OUT.exists() else {"encoders": {}}
     fms = sorted(e for e in S1 if e.startswith("fm_") and "_ri" not in e)
     for e in fms:
@@ -70,9 +70,9 @@ def main():
     func = [e for e in fms if S1[e]["functional"] and all(f"{e}_ri{s}" in R["encoders"] for s in (1, 2))]
     out = {"n": len(func), "per_model": {}}
     for e in func:
-        tw = {k: twin(e, "AB", k) for k in ("eta",) + eta3.FAMILIES}
+        tw = {k: twin(e, "AB", k) for k in ("eta",) + abx.FAMILIES}
         out["per_model"][e] = {"twin_eta_seeds": tw["eta"], "twin_eta_sd": float(np.std(tw["eta"], ddof=1)),
-                               "family_sd": {f: float(np.std(tw[f], ddof=1)) for f in eta3.FAMILIES},
+                               "family_sd": {f: float(np.std(tw[f], ddof=1)) for f in abx.FAMILIES},
                                "delta_eta_seed0": pre(e, "AB", "eta") - tw["eta"][0],
                                "delta_eta_mean3": pre(e, "AB", "eta") - float(np.mean(tw["eta"]))}
     d0 = np.array([out["per_model"][e]["delta_eta_seed0"] for e in func])

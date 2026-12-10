@@ -1,4 +1,4 @@
-"""Natural-window criteria for eta v3 (ETA_V3_SPEC.md §6): how a frozen embedding organises real,
+"""Natural-window criteria: how a frozen embedding organises real,
 unmanipulated EEG by the same three meanings, on patients that eta was NOT computed on.
 
 Geometry (primary; same distance as eta: Euclidean in the model's own space, no training):
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import bank3
+from . import abxbanks
 from . import metrics as M
 
 
@@ -46,9 +46,9 @@ def _mean(d: dict) -> float:
 
 
 def half_patients(half: str) -> set[int]:
-    A, B = bank3.halves()
+    A, B = abxbanks.halves()
     pids = {"A": A, "B": B, "AB": A + B}[half]
-    return {bank3.patient_index(p) for p in pids}
+    return {abxbanks.patient_index(p) for p in pids}
 
 
 def vepiset_criteria(X, meta, half: str, metric: str = "euclid", info: bool = True) -> dict:
@@ -95,7 +95,7 @@ def vepiset_criteria(X, meta, half: str, metric: str = "euclid", info: bool = Tr
 def mmi_criteria(X, meta, half: str, metric: str = "euclid", info: bool = True) -> dict:
     E, dist = _prep(X, metric)
     sub, st = np.asarray(meta["subject"]), np.asarray(meta["state"])
-    A, B = bank3.mmi_halves()
+    A, B = abxbanks.mmi_halves()
     keep_s = {"A": set(A), "B": set(B), "AB": set(A) | set(B)}[half]
     rea = {}
     for s in sorted(keep_s):
@@ -112,8 +112,8 @@ def mmi_criteria(X, meta, half: str, metric: str = "euclid", info: bool = True) 
 
 
 def criteria(enc: str, half: str, metric: str = "euclid", info: bool = True) -> dict | None:
-    from . import io3
-    nat, nm = io3.natural(enc) or (None, None), io3.natural_mmi(enc)
+    from . import embeddings
+    nat, nm = embeddings.natural(enc) or (None, None), embeddings.natural_mmi(enc)
     if nat[0] is None or nm is None:
         return None
     out = vepiset_criteria(nat[0], nat[1], half, metric, info)

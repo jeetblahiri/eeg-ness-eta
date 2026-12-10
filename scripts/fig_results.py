@@ -1,4 +1,4 @@
-"""Figure for eta v3 -> results/eta_v3/fig_v3.{png,pdf}
+"""Results figure -> results/eta/fig_results.{png,pdf}
 
 A-C  ABX psychometric functions P(delta) per family: references and pretrained models.
 D    exploratory: eta_where with the standard pooled read-out vs a channel-preserving read-out.
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results" / "eta_v3"
+OUT = ROOT / "results" / "eta"
 S1, S2, S3, S4, S5, S6 = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"
 INK, INK2, GRID, AXIS, SURF, MUTE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff", "#b5b5b5"
 NICE = {"bendr": "BENDR", "biot": "BIOT", "labram": "LaBraM", "eegpt": "EEGPT", "signaljepa": "S-JEPA",
@@ -46,7 +46,7 @@ def load(n):
 
 def main():
     S = load("scores.json")
-    A = load("analysis_v3.json")
+    A = load("analysis.json")
     C = load("criteria.json")
     E4 = load("e4_intervention.json")
     lad, enc = S["ladders"], S["encoders"]
@@ -137,7 +137,7 @@ def main():
         ax.set_yticklabels([NICE[e[3:]] + ("" if enc[e]["functional"] else " ‡") for e in order] if j == 0 else [])
         ax.set_xlabel(lab)
         if j == 0:
-            ax.set_title("E  η v3 per model: pretrained (filled, 95% patient CI) and random-init twin (open, amber); "
+            ax.set_title("E  η per model: pretrained (filled, 95% patient CI) and random-init twin (open, amber); "
                          "lines: CSD band power (blue), spike features (orange), raw waveform (dashed)", loc="left")
     # F-H  M2
     if A and C:
@@ -181,9 +181,9 @@ def main():
             ax.scatter([], [], s=14, color=col, label=lab)
         ax.legend(frameon=False, fontsize=6.2, loc="upper left", bbox_to_anchor=(-0.02, -0.12), ncol=2)
         ax.set_title("I  training a linear read-out (M4)", loc="left")
-    fig.savefig(OUT / "fig_v3.png", dpi=170)
-    fig.savefig(OUT / "fig_v3.pdf")
-    print("wrote", OUT / "fig_v3.png")
+    fig.savefig(OUT / "fig_results.png", dpi=170)
+    fig.savefig(OUT / "fig_results.pdf")
+    print("wrote", OUT / "fig_results.png")
 
 
 if __name__ == "__main__":

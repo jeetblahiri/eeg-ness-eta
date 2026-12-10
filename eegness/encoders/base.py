@@ -1,4 +1,4 @@
-"""Common encoder interface. Every representation under test -- analytic oracle, random-init
+"""Common encoder interface. Every representation under test -- analytic reference, random-init
 twin, or pretrained foundation model -- is wrapped so that
 
     out = enc.encode(x[B, C, T] µV @ fs, ch_names)   ->  dict of readouts

@@ -33,7 +33,7 @@ Run every script from the repository root. Outputs go to `results/`.
 
 ## Data
 
-All data are public; data and caches live under `~/eeg_data/` and `~/mne_data/`.
+All data are public. Data and caches live under `~/eeg_data/` (set `EEGNESS_DATA` to use another folder) and `~/mne_data/`.
 
 | Dataset | How to get it |
 |---|---|
@@ -48,41 +48,41 @@ All data are public; data and caches live under `~/eeg_data/` and `~/mne_data/`.
 **Study 1.** The banks are built and cached on first use. Embedding all models, twins and references takes about 1.5 h on an Apple-silicon laptop:
 
 ```bash
-.venv/bin/python scripts/embed_v3.py --refs --ieds
+.venv/bin/python scripts/embed.py --refs --ieds
 ```
 
 ```bash
-.venv/bin/python scripts/score_v3.py && .venv/bin/python scripts/analyse_v3.py
+.venv/bin/python scripts/score.py && .venv/bin/python scripts/analyse.py
 ```
 
 ```bash
-.venv/bin/python scripts/intervene_v3.py && .venv/bin/python scripts/spatial_readout_v3.py
+.venv/bin/python scripts/intervene.py && .venv/bin/python scripts/spatial_readout.py
 ```
 
 **Robustness.**
-- Extra twin seeds: run `scripts/embed_v3.py --arms ri0 --seeds 1 2 --ieds`, then `scripts/twin_seeds_v3.py`.
-- Channel read-out for all three families: `scripts/spatial_readout_r2.py`.
-- Noise sweep: `scripts/noise_theory_v3.py`.
+- Extra twin seeds: run `scripts/embed.py --arms ri0 --seeds 1 2 --ieds`, then `scripts/twin_seeds.py`.
+- Channel read-out for all three families: `scripts/spatial_readout_all.py`.
+- Noise sweep: `scripts/noise_theory.py`.
 
 **Study 2 (LEMON, new EEGMMIDB subjects):**
 
 ```bash
-.venv/bin/python scripts/embed_s2.py --banks mmi2_state mmi2_nat lemon_state lemon_nat
+.venv/bin/python scripts/embed_study2.py --banks mmi2_state mmi2_nat lemon_state lemon_nat
 ```
 
 ```bash
-.venv/bin/python scripts/score_s2.py
+.venv/bin/python scripts/score_study2.py
 ```
 
 **TUSZ:**
 
 ```bash
-.venv/bin/python scripts/embed_s2.py --banks tusz_nat && .venv/bin/python scripts/score_tusz.py
+.venv/bin/python scripts/embed_study2.py --banks tusz_nat && .venv/bin/python scripts/score_tusz.py
 ```
 
 **Figures:**
 - `scripts/fig1_method.py` writes the method figure to `results/figures/`.
-- `scripts/fig_v3.py` writes the results figure to `results/eta_v3/`.
+- `scripts/fig_results.py` writes the results figure to `results/eta/`.
 - `scripts/figS1_noise.py` writes the noise figure to `results/figures/`.
 
 ## Layout
@@ -91,14 +91,14 @@ The `eegness` package:
 
 | File | Contents |
 |---|---|
-| `eta3.py` | The index: ABX triplets, control variate, family scores, thresholds, two-way cluster bootstrap. |
-| `bank3.py` | The real-EEG banks: state morph, IED templates and insertion, reflection. |
-| `refs3.py` | The eight reference feature sets. |
-| `crit3.py` | The natural-window criteria. |
-| `io3.py` | Embedding loading. |
-| `ext2.py` | The external banks (LEMON, EEGMMIDB-new, TUSZ). |
-| `vepiset.py`, `realeta.py` | Data loading (vepiset, EEGMMIDB). |
-| `montage.py`, `operators.py`, `features.py`, `synth.py`, `metrics.py` | Montage geometry, signal operators, reference features, background RMS, linear probe. |
+| `abx.py` | The index: ABX triplets, control variate, family scores, thresholds, two-way cluster bootstrap. |
+| `abxbanks.py` | The real-EEG banks: state morph, IED templates and insertion, reflection. |
+| `references.py` | The eight reference feature sets. |
+| `natural_criteria.py` | The natural-window criteria. |
+| `embeddings.py` | Embedding loading. |
+| `external.py` | The external banks (LEMON, EEGMMIDB-new, TUSZ). |
+| `vepiset.py`, `eegmmidb.py` | Data loading (vepiset, EEGMMIDB). |
+| `montage.py`, `operators.py`, `features.py`, `snr.py`, `metrics.py` | Montage geometry, signal operators, reference features, background RMS, linear probe. |
 | `encoders/fm.py` | The 15 foundation models and their random-initialisation twins. |
 | `encoders/baselines.py`, `encoders/base.py` | The random convolutional reference and the encoder interface. |
 

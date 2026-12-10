@@ -60,7 +60,7 @@ def holm(ps: dict) -> dict:
 
 # ---------------------------------------------------------------------------------------------
 def bench_criteria():
-    rows = list(csv.DictReader(open(BENCH / "eegfmbench_v3.csv")))
+    rows = list(csv.DictReader(open(BENCH / "eegfmbench.csv")))
     crit = {}
     for proto in ("frozen_multi", "full_multi", "lora_multi", "scratch_full_multi"):
         crit[f"FMB_{proto}"] = {m: float(np.mean([float(r["mean"]) for r in rows if r["protocol"] == proto
@@ -74,7 +74,7 @@ def bench_criteria():
                                                         and r["model"] == b and r["metric"] == "B-Acc"
                                                         and r["dataset"] in STATE_TASKS]))
                                       for m, b in BENCH_NAME.items()}
-    ada = list(csv.DictReader(open(BENCH / "adabrain_v2.csv")))
+    ada = list(csv.DictReader(open(BENCH / "adabrain.csv")))
     inv = {v: k for k, v in BENCH_NAME.items()}
     for r in ada:
         if r["dataset"] == "MACRO":

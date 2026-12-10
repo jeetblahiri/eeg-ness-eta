@@ -1,4 +1,4 @@
-"""Real-EEG ABX banks for eta v3 (ETA_V3_SPEC.md).
+"""Real-EEG ABX banks for eta.
 
 Everything here is real scalp EEG. Each bank holds ABX triplets (X, A, B), as in the ABX
 discriminability test of speech representations:
@@ -35,7 +35,8 @@ from scipy.signal.windows import tukey
 from . import operators as ops
 from . import vepiset as V
 from .montage import CH_NAMES_1020
-from .synth import background_rms
+from .snr import background_rms
+from . import DATA
 
 FS = V.FS
 WIN_S, CTX_S = 10.0, 5.0
@@ -47,7 +48,7 @@ PRE_S, POST_S = 0.5, 0.7                       # template span around the IED pe
 MIN_IEDS, TOPO_R = 8, 0.6                      # template: >= 8 IEDs whose peak topography agrees (r >= 0.6)
 MORPH_BAND = (0.25, 0.5, 40.0, 45.0)           # gain ramps in 0.25-0.5 Hz, flat 0.5-40 Hz, out by 45 Hz
 MAX_LOG_POWER_RATIO = float(np.log(20.0))
-BANK_DIR = Path.home() / "eeg_data" / "eta3_banks"
+BANK_DIR = DATA / "eta_banks"
 
 _LEFT = ["Fp1", "F7", "F3", "T7", "C3", "P7", "P3", "O1"]
 _RIGHT = ["Fp2", "F8", "F4", "T8", "C4", "P8", "P4", "O2"]
@@ -229,7 +230,7 @@ def morph(ctx: np.ndarray, f: np.ndarray, R: np.ndarray, lams) -> list[np.ndarra
 
 
 # ---------------------------------------------------------------------------------------------
-# Banks (interface used by scripts/embed_v3.py: .name, .keys, .get(key), .meta(), .ch_names, .fs)
+# Banks (interface used by scripts/embed.py: .name, .keys, .get(key), .meta(), .ch_names, .fs)
 # ---------------------------------------------------------------------------------------------
 class _Bank:
     ch_names = list(CH_NAMES_1020)
@@ -396,7 +397,7 @@ def vepiset_subjects(pids) -> dict:
 # EEGMMIDB eyes open / closed (second state contrast, second site)
 # ---------------------------------------------------------------------------------------------
 MMI_T0 = (5.0, 15.0, 25.0, 35.0, 45.0)
-MMI_CACHE = Path.home() / "eeg_data" / "eegmmidb_eoec_200hz.npz"
+MMI_CACHE = DATA / "eegmmidb_eoec_200hz.npz"
 
 
 def mmi_subjects() -> list[int]:
@@ -420,7 +421,7 @@ def mmi_data() -> dict:
     if MMI_CACHE.exists():
         z = np.load(MMI_CACHE)
         return {int(k[1:]): {"EO": z[k][0], "EC": z[k][1]} for k in z.files}
-    from .realeta import load_eegmmidb
+    from .eegmmidb import load_eegmmidb
     subs = mmi_subjects()
     d = load_eegmmidb(subs)
     n = min(min(v["EO"].shape[1], v["EC"].shape[1]) for v in d.values())

@@ -21,11 +21,12 @@ from scipy.signal import welch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from eegness import DATA  # noqa: E402
 from eegness.montage import CH_NAMES_1020  # noqa: E402
 
 S1, S2, S3 = "#257de0", "#f47230", "#00b894"
 INK, INK2, GRID, MUTE = "#191919", "#666666", "#e7e7e7", "#b5b5b5"
-BANKS = Path.home() / "eeg_data" / "eta3_banks"
+BANKS = DATA / "eta_banks"
 FS = 200
 
 
@@ -141,7 +142,7 @@ def main():
     ax.set_title("d  ABX comparison in the embedding, with its control variate", fontsize=7.6)
 
     # ---- e: psychometric function
-    S = json.loads((ROOT / "results" / "eta_v3" / "scores.json").read_text())
+    S = json.loads((ROOT / "results" / "eta" / "scores.json").read_text())
     lad = np.array(S["ladders"]["event"])
     E = S["encoders"]
     ax = fig.add_subplot(gs[1, 2:4])

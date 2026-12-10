@@ -1,4 +1,4 @@
-"""Loading eta v3 embeddings by encoder and patient half (A, B or both)."""
+"""Loading eta embeddings by encoder and patient half (A, B or both)."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bank3
+from . import abxbanks
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results" / "eta_v3"
+OUT = ROOT / "results" / "eta"
 
 
 @lru_cache(maxsize=None)
@@ -31,7 +31,7 @@ def encoders(bank: str = "event_A") -> list[str]:
 
 
 def inputs(enc: str, half: str) -> tuple[dict, dict] | None:
-    """Zs, metas for eta3.score: 'vig' (vepiset wake/sleep), 'rea' (EEGMMIDB eyes), 'event'."""
+    """Zs, metas for abx.score: 'vig' (vepiset wake/sleep), 'rea' (EEGMMIDB eyes), 'event'."""
     halves = ["A", "B"] if half == "AB" else [half]
     Zs, Ms = {}, {}
     for kind, bank in (("vig", "state"), ("event", "event")):
@@ -43,7 +43,7 @@ def inputs(enc: str, half: str) -> tuple[dict, dict] | None:
     Z, M = emb("mmi_state", enc), meta("mmi_state")
     if Z is None:
         return None
-    keep = set().union(*[bank3.mmi_halves()["AB".index(h)] for h in halves])
+    keep = set().union(*[abxbanks.mmi_halves()["AB".index(h)] for h in halves])
     mask = np.isin(M["subject"], list(keep))
     Zs["rea"] = {k: v[mask] for k, v in Z.items()}
     Ms["rea"] = {k: v[mask] for k, v in M.items()}
@@ -52,7 +52,7 @@ def inputs(enc: str, half: str) -> tuple[dict, dict] | None:
 
 def natural(enc: str) -> tuple[np.ndarray, dict] | None:
     """vepiset natural windows (IEDBank: IED-positive and IED-negative 10-s windows),
-    embedded by scripts/embed_v3.py --ieds."""
+    embedded by scripts/embed.py --ieds."""
     f = OUT / "emb_ieds" / f"{enc}.npz"
     if not f.exists():
         return None

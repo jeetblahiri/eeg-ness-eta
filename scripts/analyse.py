@@ -1,7 +1,7 @@
-"""Pre-registered analysis of eta v3 (ETA_V3_SPEC.md §5, §7): validity V1-V8, hypotheses M1-M3, M5,
+"""Pre-registered analysis of eta: validity V1-V8, hypotheses M1-M3, M5,
 report cards, tables.
 
-    python scripts/analyse_v3.py   -> results/eta_v3/criteria.json, analysis_v3.json, tables_v3.md
+    python scripts/analyse.py   -> results/eta/criteria.json, analysis.json, tables.md
 """
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from eegness import crit3, eta3, io3  # noqa: E402
+from eegness import natural_criteria, abx, embeddings  # noqa: E402
 from stats_util import NICE, bench_criteria, holm, objectives, spearman_perm  # noqa: E402
 
-OUT = io3.OUT
+OUT = embeddings.OUT
 FAM_CRIT = {"state": "R_state", "event": "R_IED", "where": "R_region"}
 EXPERT_REFS = ["ref_bandpower", "ref_bandpower_global", "ref_spike", "ref_expert", "ref_csd"]
 N_PERM = 100_000
@@ -42,13 +42,13 @@ def criteria(encs) -> dict:
             continue
         c = {}
         for h in ("A", "B", "AB"):
-            r = crit3.criteria(e, h, info=(h != "AB"))
+            r = natural_criteria.criteria(e, h, info=(h != "AB"))
             if r is None:
                 break
             c[h] = {k: v for k, v in r.items() if not isinstance(v, dict)}
         else:
             for h in ("A", "B"):
-                r = crit3.criteria(e, h, metric="std_cosine", info=False)
+                r = natural_criteria.criteria(e, h, metric="std_cosine", info=False)
                 c[f"{h}_cos"] = {k: v for k, v in r.items() if not isinstance(v, dict)}
             C[e] = c
             print(f"  criteria {e:24s} " + " ".join(f"{k} {c['AB'][k]:.3f}" for k in ("R_state", "R_IED", "R_region")),
@@ -113,7 +113,7 @@ def partial_cf(S, C, es, fam, n_perm=20_000, seed=0) -> dict:
 def rotate_check(e: str) -> float:
     """V6: max |change in eta| under 3 random Householder reflections (an orthogonal map), isotropic
     scaling by 3.7 and a random translation."""
-    Zs, Ms = io3.inputs(e, "AB")
+    Zs, Ms = embeddings.inputs(e, "AB")
     D = next(iter(Zs["event"].values())).shape[1]
     rng = np.random.default_rng(11)
     vs = [rng.standard_normal(D) for _ in range(3)]
@@ -126,7 +126,7 @@ def rotate_check(e: str) -> float:
             X = X - 2.0 * np.outer(X @ v, v)
         return 3.7 * X + t
     moved = {b: {k: T(v) for k, v in Z.items()} for b, Z in Zs.items()}
-    return abs(eta3.score(Zs, Ms, n_boot=0).eta - eta3.score(moved, Ms, n_boot=0).eta)
+    return abs(abx.score(Zs, Ms, n_boot=0).eta - abx.score(moved, Ms, n_boot=0).eta)
 
 
 def validity(S: dict) -> dict:
@@ -134,10 +134,10 @@ def validity(S: dict) -> dict:
     V = {}
     V["V1"] = {"eta_constant": S["ref_constant"]["eta"], "pass": S["ref_constant"]["eta"] == 0.0}
     w = S["ref_waveform"]["ci"]
-    V["V2"] = {"waveform_eta": S["ref_waveform"]["eta"], "ci": {f: w[f] for f in eta3.FAMILIES},
-               "pass": all(w[f][0] <= 0 <= w[f][1] for f in eta3.FAMILIES)}
-    top = {f: {e: S[e]["P"][f][-1] for e in EXPERT_REFS} for f in eta3.FAMILIES}
-    V["V3"] = {"top_P": top, "pass": all(max(top[f].values()) >= 0.75 for f in eta3.FAMILIES)}
+    V["V2"] = {"waveform_eta": S["ref_waveform"]["eta"], "ci": {f: w[f] for f in abx.FAMILIES},
+               "pass": all(w[f][0] <= 0 <= w[f][1] for f in abx.FAMILIES)}
+    top = {f: {e: S[e]["P"][f][-1] for e in EXPERT_REFS} for f in abx.FAMILIES}
+    V["V3"] = {"top_P": top, "pass": all(max(top[f].values()) >= 0.75 for f in abx.FAMILIES)}
     rises = {e: max(S[e]["noise"][sd] - S[e]["eta"] for sd in S[e]["noise"]) for e in func}
     falls = {e: S[e]["noise"]["1.0"] < S[e]["eta"] for e in func if S[e]["eta"] > 0.05}
     V["V4"] = {"max_rise": max(rises.values()), "worst": max(rises, key=rises.get),
@@ -153,7 +153,7 @@ def validity(S: dict) -> dict:
     a = [S[e]["half_A"]["eta"] for e in func]
     b = [S[e]["half_B"]["eta"] for e in func]
     fam = {f: spearman_perm([S[e]["half_A"]["families"][f] for e in func], [S[e]["half_B"]["families"][f] for e in func])
-           for f in eta3.FAMILIES}
+           for f in abx.FAMILIES}
     r7 = spearman_perm(a, b)
     V["V7"] = {"rho": r7["rho"], "n": r7["n"], "families": {f: v["rho"] for f, v in fam.items()}, "pass": r7["rho"] >= 0.80}
     p1 = [S[e]["P"]["state"][-1] for e in func]
@@ -184,8 +184,8 @@ def main():
     m1 = {}
     for e, t in pairs:
         d = B[e][0] - B[t][0]
-        m1[e] = {"eta": S[e]["eta"], "twin": S[t]["eta"], "delta": S[e]["eta"] - S[t]["eta"], "ci": eta3.ci(d),
-                 "families_delta": {f: S[e]["families"][f] - S[t]["families"][f] for f in eta3.FAMILIES}}
+        m1[e] = {"eta": S[e]["eta"], "twin": S[t]["eta"], "delta": S[e]["eta"] - S[t]["eta"], "ci": abx.ci(d),
+                 "families_delta": {f: S[e]["families"][f] - S[t]["families"][f] for f in abx.FAMILIES}}
     n_up = sum(v["delta"] > 0 for v in m1.values())
     n_sig = sum(v["ci"][0] > 0 for v in m1.values())
     n_down = sum(v["ci"][1] < 0 for v in m1.values())
@@ -256,7 +256,7 @@ def main():
         r, m = S[e], e[3:]
         t = S.get(e + "_ri0")
         cards[e] = {"name": nice(e), "objective": obj.get(m, ""), "eta": r["eta"], "ci": r["ci"]["eta"],
-                    "families": r["families"], "family_ci": {f: r["ci"][f] for f in eta3.FAMILIES},
+                    "families": r["families"], "family_ci": {f: r["ci"][f] for f in abx.FAMILIES},
                     "contrasts": r["contrasts"], "threshold": r["threshold"], "info_threshold": r.get("info_threshold"),
                     "twin": t["eta"] if t else None, "delta": m1.get(e, {}).get("delta"), "delta_ci": m1.get(e, {}).get("ci"),
                     "gate": r["gate"]["mean"], "functional": r["functional"],
@@ -266,7 +266,7 @@ def main():
     A["references"] = {e: {"eta": S[e]["eta"], "ci": S[e]["ci"]["eta"], "families": S[e]["families"],
                            "threshold": S[e]["threshold"], "criteria": {k: C[e]["AB"][k] for k in ("R_state", "R_IED", "R_region")}}
                        for e in S if e.startswith("ref_")}
-    (OUT / "analysis_v3.json").write_text(json.dumps(A, indent=1, default=float))
+    (OUT / "analysis.json").write_text(json.dumps(A, indent=1, default=float))
     write_tables(A, S, C)
     print(json.dumps({k: A[k] for k in ("n", "nonfunctional")}, default=float))
     print("VALIDITY", {k: v["pass"] for k, v in A["validity"].items()})
@@ -287,7 +287,7 @@ def fth(v, unit):
 
 
 def write_tables(A, S, C):
-    L = ["# η v3 tables (generated by scripts/analyse_v3.py)", "",
+    L = ["# η tables (generated by scripts/analyse.py)", "",
          "## Table 1. η for 15 open EEG foundation models (both halves pooled; 95% patient-bootstrap CI)", "",
          "| Model | pretraining objective | η [95% CI] | state | event | where | λ₇₅ | IED α₇₅ | where α₇₅ | twin η | Δη [95% CI] | gate | R_state | R_IED | R_region |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -318,7 +318,7 @@ def write_tables(A, S, C):
     L += ["", "## Table 5. Validity", "", "| Check | result | pass |", "|---|---|---|"]
     for k, v in A["validity"].items():
         L.append(f"| {k} | {json.dumps({kk: vv for kk, vv in v.items() if kk != 'pass'}, default=lambda x: round(float(x), 3))[:300]} | {v['pass']} |")
-    (OUT / "tables_v3.md").write_text("\n".join(L) + "\n")
+    (OUT / "tables.md").write_text("\n".join(L) + "\n")
 
 
 if __name__ == "__main__":

@@ -1,15 +1,15 @@
-"""R2 (STUDY2_PREREG.md section 5; exploratory): the channel-preserving read-out of
-spatial_readout_v3.py, extended to all three families and to the natural criteria.
+"""Robustness analysis R2 (exploratory; Study 2 registration): the channel-preserving read-out of
+spatial_readout.py, extended to all three families and to the natural criteria.
 
 For the 7 models with a channel x time token grid (pretrained and seed-0 twin): tokens are averaged
 over time only and concatenated over channels. Every Study 1 bank and the natural vepiset and
 EEGMMIDB windows are embedded with this read-out. Then:
   - full eta (state, event, where) per half and pooled;
-  - R_state, R_IED and R_region per half (crit3, Euclidean, unchanged);
+  - R_state, R_IED and R_region per half (natural_criteria, Euclidean, unchanged);
   - M2 recomputed among these models with this read-out, and a "best available read-out" M2 over
     all 14 functional models (the 7 channel-token models with the spatial read-out, the rest with
     their standard read-out).
-Output: results/eta_v3/spatial_readout_r2.json
+Output: results/eta/spatial_readout_all.json
 """
 from __future__ import annotations
 
@@ -27,13 +27,13 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np  # noqa: E402
 
-from analyse_v3 import cf_perm  # noqa: E402
-from eegness import bank3, crit3, eta3, io3  # noqa: E402
-from embed_v3 import ref_maxabs  # noqa: E402
-from spatial_readout_v3 import DIR, MODELS, SpatialFM  # noqa: E402
+from analyse import cf_perm  # noqa: E402
+from eegness import abxbanks, natural_criteria, abx, embeddings  # noqa: E402
+from embed import ref_maxabs  # noqa: E402
+from spatial_readout import DIR, MODELS, SpatialFM  # noqa: E402
 
 BANKS = ("state_A", "state_B", "event_A", "event_B", "mmi_state", "mmi_nat", "ieds")
-OUT = ROOT / "results" / "eta_v3" / "spatial_readout_r2.json"
+OUT = ROOT / "results" / "eta" / "spatial_readout_all.json"
 FAM_CRIT = {"state": "R_state", "event": "R_IED", "where": "R_region"}
 
 
@@ -50,7 +50,7 @@ def embed_all():
             if not todo:
                 continue
             if banks is None:
-                banks = {b: bank3.make_bank(b) for b in BANKS if b != "ieds"}
+                banks = {b: abxbanks.make_bank(b) for b in BANKS if b != "ieds"}
                 banks["ieds"] = IEDBank()
             t = time.time()
             enc = SpatialFM(m, pretrained=(arm == "pre"), seed=0, ref_maxabs=scale)
@@ -74,11 +74,11 @@ def inputs(name, half):
     halves = ["A", "B"] if half == "AB" else [half]
     Zs, Ms = {}, {}
     for kind, bank in (("vig", "state"), ("event", "event")):
-        parts = [(load(f"{bank}_{h}", name), io3.meta(f"{bank}_{h}")) for h in halves]
+        parts = [(load(f"{bank}_{h}", name), embeddings.meta(f"{bank}_{h}")) for h in halves]
         Zs[kind] = {k: np.concatenate([p[0][k] for p in parts], 0) for k in parts[0][0]}
         Ms[kind] = {k: np.concatenate([p[1][k] for p in parts], 0) for k in parts[0][1]}
-    Z, M = load("mmi_state", name), io3.meta("mmi_state")
-    keep = set().union(*[bank3.mmi_halves()["AB".index(h)] for h in halves])
+    Z, M = load("mmi_state", name), embeddings.meta("mmi_state")
+    keep = set().union(*[abxbanks.mmi_halves()["AB".index(h)] for h in halves])
     mask = np.isin(M["subject"], list(keep))
     Zs["rea"] = {k: v[mask] for k, v in Z.items()}
     Ms["rea"] = {k: v[mask] for k, v in M.items()}
@@ -86,9 +86,9 @@ def inputs(name, half):
 
 
 def criteria(name, half):
-    mi = np.load(io3.V2_IEDS / "meta.npz")
-    out = crit3.vepiset_criteria(load("ieds", name)["x0"], {k: mi[k] for k in mi.files}, half, info=False)
-    out.update(crit3.mmi_criteria(load("mmi_nat", name)["x0"], io3.meta("mmi_nat"), half, info=False))
+    mi = np.load(embeddings.V2_IEDS / "meta.npz")
+    out = natural_criteria.vepiset_criteria(load("ieds", name)["x0"], {k: mi[k] for k in mi.files}, half, info=False)
+    out.update(natural_criteria.mmi_criteria(load("mmi_nat", name)["x0"], embeddings.meta("mmi_nat"), half, info=False))
     out["R_state"] = float(np.nanmean([out["R_vig"], out["R_rea"]]))
     return {k: v for k, v in out.items() if not isinstance(v, dict)}
 
@@ -102,21 +102,21 @@ def main():
                 continue
             r = {}
             for h in ("A", "B"):
-                s = eta3.score(*inputs(name, h), n_boot=0)
+                s = abx.score(*inputs(name, h), n_boot=0)
                 r[f"eta_{h}"] = {"eta": s.eta, **s.families}
                 r[f"crit_{h}"] = criteria(name, h)
-            s = eta3.score(*inputs(name, "AB"), n_boot=1000)
+            s = abx.score(*inputs(name, "AB"), n_boot=1000)
             r["eta_AB"] = {"eta": s.eta, **s.families}
-            r["ci_AB"] = {f: eta3.ci(s.boot[f]) for f in ("eta",) + eta3.FAMILIES}
+            r["ci_AB"] = {f: abx.ci(s.boot[f]) for f in ("eta",) + abx.FAMILIES}
             r["crit_AB"] = criteria(name, "AB")
             R["encoders"][name] = r
-            print(f"{name:16s} eta {s.eta:.3f}  " + " ".join(f"{f} {s.families[f]:+.3f}" for f in eta3.FAMILIES)
+            print(f"{name:16s} eta {s.eta:.3f}  " + " ".join(f"{f} {s.families[f]:+.3f}" for f in abx.FAMILIES)
                   + "  | " + " ".join(f"{c} {r['crit_AB'][c]:.3f}" for c in FAM_CRIT.values()), flush=True)
             OUT.write_text(json.dumps(R, indent=1, default=float))
 
     # M2 with this read-out (exploratory)
-    S1 = json.loads((ROOT / "results" / "eta_v3" / "scores.json").read_text())["encoders"]
-    C1 = json.loads((ROOT / "results" / "eta_v3" / "criteria.json").read_text())
+    S1 = json.loads((ROOT / "results" / "eta" / "scores.json").read_text())["encoders"]
+    C1 = json.loads((ROOT / "results" / "eta" / "criteria.json").read_text())
     E = R["encoders"]
     pre = [m for m in MODELS if S1[f"fm_{m}"]["functional"]]
     m2 = {}

@@ -1,7 +1,7 @@
-"""Score every encoder with eta v3 (ETA_V3_SPEC.md): pooled halves (with patient bootstrap), each
+"""Score every encoder with eta: pooled halves (with patient bootstrap), each
 half separately, the gate, the robustness metrics, the noise check (V4) and the information curves.
 
-    python scripts/score_v3.py            -> results/eta_v3/scores.json, results/eta_v3/boot.npz
+    python scripts/score.py            -> results/eta/scores.json, results/eta/boot.npz
 """
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ import numpy as np
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from eegness import eta3, io3  # noqa: E402
+from eegness import abx, embeddings  # noqa: E402
 from eegness import metrics as M  # noqa: E402
 
-OUT = io3.OUT
+OUT = embeddings.OUT
 N_BOOT = 2000
 
 
@@ -44,49 +44,49 @@ def gate(Zs: dict, Ms: dict) -> dict:
     return out
 
 
-def summary(s: eta3.Scored, boot: bool = True) -> dict:
+def summary(s: abx.Scored, boot: bool = True) -> dict:
     d = {"eta": s.eta, "families": s.families, "contrasts": s.contrasts, "P": s.P,
          "threshold": s.threshold, "endpoint": s.endpoint}
     if boot and s.boot:
-        d["ci"] = {k: eta3.ci(v) for k, v in s.boot.items()}
+        d["ci"] = {k: abx.ci(v) for k, v in s.boot.items()}
     return d
 
 
 def main():
-    # extra twin seeds (_ri1, _ri2) are scored by scripts/twin_seeds_v3.py, not here
-    encs = [e for e in io3.encoders("event_A") if io3.inputs(e, "AB") is not None
+    # extra twin seeds (_ri1, _ri2) are scored by scripts/twin_seeds.py, not here
+    encs = [e for e in embeddings.encoders("event_A") if embeddings.inputs(e, "AB") is not None
             and not re.search(r"_ri[1-9]\d*$", e)]
-    Ms_ab = io3.inputs(encs[0], "AB")[1]
-    W = eta3.boot_weights(Ms_ab, N_BOOT, seed=0)          # identical draws for every encoder: paired
+    Ms_ab = embeddings.inputs(encs[0], "AB")[1]
+    W = abx.boot_weights(Ms_ab, N_BOOT, seed=0)          # identical draws for every encoder: paired
     res, boots = {}, {}
     old = json.loads((OUT / "scores.json").read_text())["encoders"] if (OUT / "scores.json").exists() else {}
     for e in encs:
-        Zs, Ms = io3.inputs(e, "AB")
-        s = eta3.score(Zs, Ms, n_boot=N_BOOT, W=W)
+        Zs, Ms = embeddings.inputs(e, "AB")
+        s = abx.score(Zs, Ms, n_boot=N_BOOT, W=W)
         r = {"kind": "reference" if e.startswith("ref_") else "fm",
              "arm": "twin" if e.endswith("_ri0") else "pre", **summary(s)}
         boots[e] = np.stack([s.boot[k] for k in ("eta", "state", "event", "where", "vig", "rea")])
         for h in ("A", "B"):
-            sh = eta3.score(*io3.inputs(e, h), n_boot=0)
+            sh = abx.score(*embeddings.inputs(e, h), n_boot=0)
             r[f"half_{h}"] = summary(sh, boot=False)
-        r["robust"] = {m: eta3.score(Zs, Ms, n_boot=0, metric=m).families | {"eta": eta3.score(Zs, Ms, n_boot=0, metric=m).eta}
+        r["robust"] = {m: abx.score(Zs, Ms, n_boot=0, metric=m).families | {"eta": abx.score(Zs, Ms, n_boot=0, metric=m).eta}
                        for m in ("std_euclid", "cosine")}
         r["gate"] = old.get(e, {}).get("gate") or gate(Zs, Ms)
         r["functional"] = bool(r["gate"]["mean"] >= 0.70)
-        r["noise"] = {str(sd): eta3.score({b: eta3.add_noise(Z, sd, seed=7) for b, Z in Zs.items()}, Ms, n_boot=0).eta
+        r["noise"] = {str(sd): abx.score({b: abx.add_noise(Z, sd, seed=7) for b, Z in Zs.items()}, Ms, n_boot=0).eta
                       for sd in (0.1, 0.3, 1.0)}
-        r["raw_null"] = {f: float(np.mean([eta3.raw_outcomes(Zs[b], f, len(eta3.LADDERS[f]))[0].mean()
-                                           for b in eta3.FAMILY_BANKS[f]])) for f in eta3.FAMILIES}
+        r["raw_null"] = {f: float(np.mean([abx.raw_outcomes(Zs[b], f, len(abx.LADDERS[f]))[0].mean()
+                                           for b in abx.FAMILY_BANKS[f]])) for f in abx.FAMILIES}
         if r["kind"] == "reference" or r["arm"] == "pre":
             r["information"] = old.get(e, {}).get("information") or {
-                f: eta3.information_curve(Zs[eta3.FAMILY_BANKS[f][0]], Ms[eta3.FAMILY_BANKS[f][0]], f)
-                for f in eta3.FAMILIES}
-            r["info_threshold"] = {f: eta3.threshold(eta3.LADDERS[f], v) for f, v in r["information"].items()}
+                f: abx.information_curve(Zs[abx.FAMILY_BANKS[f][0]], Ms[abx.FAMILY_BANKS[f][0]], f)
+                for f in abx.FAMILIES}
+            r["info_threshold"] = {f: abx.threshold(abx.LADDERS[f], v) for f, v in r["information"].items()}
         res[e] = r
         print(f"{e:24s} eta {s.eta:+.3f} [{r['ci']['eta'][0]:+.3f},{r['ci']['eta'][1]:+.3f}] "
               f"st {s.families['state']:+.3f} ev {s.families['event']:+.3f} wh {s.families['where']:+.3f} "
               f"| A {r['half_A']['eta']:+.3f} B {r['half_B']['eta']:+.3f} | gate {r['gate']['mean']:.2f}", flush=True)
-    (OUT / "scores.json").write_text(json.dumps({"encoders": res, "ladders": {k: list(v) for k, v in eta3.LADDERS.items()},
+    (OUT / "scores.json").write_text(json.dumps({"encoders": res, "ladders": {k: list(v) for k, v in abx.LADDERS.items()},
                                                  "n_boot": N_BOOT}, indent=1, default=float))
     np.savez_compressed(OUT / "boot.npz", **boots)
     print(f"scored {len(res)} encoders", flush=True)

@@ -1,4 +1,4 @@
-"""Figure S1: eta under embedding noise (exploratory sweep, results/eta_v3/noise_theory.json).
+"""Figure S1: eta under embedding noise (exploratory sweep, results/eta/noise_theory.json).
 a: fraction of eta kept vs noise sd (V4's unit: sd x RMS spread / sqrt(D)); b: kept fraction at V4's
 sd = 1 vs embedding dimension D; c: the same curves against sd x (256 / D)^(1/4), the rescaling the
 large-noise limit predicts (Proposition 4). Output: results/figures/figS1_noise.pdf/.png
@@ -36,7 +36,7 @@ def style(ax):
 
 
 def main():
-    R = json.loads((ROOT / "results" / "eta_v3" / "noise_theory.json").read_text())
+    R = json.loads((ROOT / "results" / "eta" / "noise_theory.json").read_text())
     E, sds = R["encoders"], np.array(R["sds"])
     es = sorted((e for e in E if E[e]["eta0"] > 0.05), key=lambda e: E[e]["D"])
     kept = {e: np.array([E[e]["eta"][str(s)] for s in sds]) / E[e]["eta0"] for e in es}
