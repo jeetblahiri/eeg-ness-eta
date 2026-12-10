@@ -37,7 +37,7 @@ def main():
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--banks", nargs="*", default=list(ext2.BANKS2))
-    ap.add_argument("--models", nargs="*", default=[m for m in ORDER if m != "zuna"])
+    ap.add_argument("--models", nargs="*", default=list(ORDER))
     ap.add_argument("--arms", nargs="*", default=["pre", "ri0"])
     ap.add_argument("--no-refs", action="store_true")
     ap.add_argument("--batch", type=int, default=32)

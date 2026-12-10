@@ -17,7 +17,7 @@ BENCH = ROOT / "benchmarks"
 
 NICE = {"bendr": "BENDR", "biot": "BIOT", "labram": "LaBraM", "eegpt": "EEGPT", "signaljepa": "S-JEPA",
         "cbramod": "CBraMod", "codebrain": "CodeBrain", "reve": "REVE", "luna": "LUNA", "brainomni": "BrainOmni",
-        "eegdino": "EEG-DINO", "steegformer": "ST-EEGFormer", "neurorvq": "NeuroRVQ", "zuna": "ZUNA",
+        "eegdino": "EEG-DINO", "steegformer": "ST-EEGFormer", "neurorvq": "NeuroRVQ",
         "pratibha2": "Pratibha2", "axon": "AXON"}
 
 

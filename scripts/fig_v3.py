@@ -22,7 +22,7 @@ S1, S2, S3, S4, S5, S6 = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", 
 INK, INK2, GRID, AXIS, SURF, MUTE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff", "#b5b5b5"
 NICE = {"bendr": "BENDR", "biot": "BIOT", "labram": "LaBraM", "eegpt": "EEGPT", "signaljepa": "S-JEPA",
         "cbramod": "CBraMod", "codebrain": "CodeBrain", "reve": "REVE", "luna": "LUNA", "brainomni": "BrainOmni",
-        "eegdino": "EEG-DINO", "steegformer": "ST-EEGFormer", "neurorvq": "NeuroRVQ", "zuna": "ZUNA",
+        "eegdino": "EEG-DINO", "steegformer": "ST-EEGFormer", "neurorvq": "NeuroRVQ",
         "pratibha2": "Pratibha2", "axon": "AXON"}
 FAM_CRIT = {"state": "R_state", "event": "R_IED", "where": "R_region"}
 REFS = [("ref_csd", "CSD band power", S1, "-"), ("ref_spike", "spike features", S2, "-"),

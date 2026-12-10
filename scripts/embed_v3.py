@@ -1,8 +1,8 @@
 """Embed the eta v3 banks (eegness/bank3.py) with the references and every open EEG foundation model.
 
+    python scripts/embed_v3.py --refs --ieds            # references, all models and twins, natural IED windows
     python scripts/embed_v3.py --refs --models          # references only
-    python scripts/embed_v3.py --models zuna            # one model, pretrained + random-init twin
-    python scripts/embed_v3.py                          # everything except ZUNA (run that separately)
+    python scripts/embed_v3.py --models reve            # one model, pretrained + random-init twin
 
 Embeddings -> results/eta_v3/emb_<bank>/<encoder>.npz (one file per encoder and bank; reruns skip
 existing files). Input scaling: the 'bank_maxabs' convention uses one fixed constant for every bank,
@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 
 ORDER = ["biot", "labram", "cbramod", "codebrain", "eegdino", "reve", "pratibha2", "axon", "luna", "signaljepa",
-         "eegpt", "brainomni", "steegformer", "neurorvq", "bendr", "zuna"]
+         "eegpt", "brainomni", "steegformer", "neurorvq", "bendr"]
 OUT = ROOT / "results" / "eta_v3"
 
 
@@ -58,7 +58,7 @@ def main():
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--banks", nargs="*", default=list(bank3.BANKS))
-    ap.add_argument("--models", nargs="*", default=[m for m in ORDER if m != "zuna"])
+    ap.add_argument("--models", nargs="*", default=list(ORDER))
     ap.add_argument("--arms", nargs="*", default=["pre", "ri0"])
     ap.add_argument("--refs", action="store_true")
     ap.add_argument("--batch", type=int, default=32)

@@ -34,7 +34,7 @@ class FMSpec:
     cls: str
     repo: str
     fs: float
-    scale: str                       # uv | uv100 | mv | p95 | zscore | zclip15 | zuna | bank_maxabs | clip500_uv100
+    scale: str                       # uv | uv100 | mv | p95 | zscore | zclip15 | bank_maxabs | clip500_uv100
     strategy: str = "native"         # native | spline
     filename: str | None = None
     kwargs: dict = field(default_factory=dict)
@@ -76,11 +76,6 @@ ROSTER: dict[str, FMSpec] = {
                           year=2025, objective="masked autoencoding", assumed=("fs", "scale")),
     "neurorvq": FMSpec("NeuroRVQ", "braindecode/neurorvq-eeg-pretrained", 200, "clip500_uv100", "native",
                        year=2025, objective="multi-scale RVQ tokens + masked prediction", assumed=("scale",)),
-    "zuna": FMSpec("ZUNA", "braindecode/ZUNA", 256, "zuna", "native",
-                   year=2026, objective="encoder-decoder, rectified flow"),
-    # EpiNT excluded from runs: patch-wise LayerNorm fixes the input to exactly 12 s (3072 samples)
-    "epint": FMSpec("EpiNT", "braindecode/epint-pretrained", 256, "uv", "native",
-                    year=2025, objective="masked reconstruction (epilepsy corpus)"),
     "pratibha2": FMSpec("Pratibha2", "braindecode/pratibha2-pretrained", 200, "uv", "native",
                         year=2026, objective="masked modelling (per-window z-score inside)"),
     "axon": FMSpec("AXON", "MannasAI/axon-eeg", 200, "uv", "native",
@@ -123,12 +118,7 @@ def apply_scale(x: np.ndarray, mode: str, ref_maxabs: float | None = None, fs: f
         return x / float(ref_maxabs)
     if mode == "p95":                              # BIOT: per-channel 95th percentile of |x|
         return x / (np.quantile(np.abs(x), 0.95, axis=-1, keepdims=True) + 1e-8)
-    if mode in ("zscore", "zclip15", "zuna"):
-        if mode == "zuna":                         # upstream: 0.5 Hz high-pass, average ref, z-score
-            from scipy.signal import butter, sosfiltfilt
-            sos = butter(2, 0.5, btype="highpass", fs=fs, output="sos")
-            x = sosfiltfilt(sos, x, axis=-1)
-            x = x - x.mean(axis=-2, keepdims=True)
+    if mode in ("zscore", "zclip15"):
         z = (x - x.mean(-1, keepdims=True)) / (x.std(-1, keepdims=True) + 1e-8)
         return np.clip(z, -15, 15) if mode == "zclip15" else z
     raise ValueError(mode)

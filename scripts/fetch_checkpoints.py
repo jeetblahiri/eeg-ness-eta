@@ -25,8 +25,6 @@ ROSTER = {
     "eegdino": ("braindecode/eegdino-small-pretrained", ["config.json", "model.safetensors"]),
     "steegformer": ("braindecode/STEEGFormer-small", ["config.json", "model.safetensors"]),
     "neurorvq": ("braindecode/neurorvq-eeg-pretrained", ["config.json", "model.safetensors"]),
-    "zuna": ("braindecode/ZUNA", ["config.json", "model.safetensors"]),
-    "epint": ("braindecode/epint-pretrained", ["config.json", "model.safetensors"]),
     "pratibha2": ("braindecode/pratibha2-pretrained", ["config.json", "model.safetensors"]),
     "axon": ("MannasAI/axon-eeg", ["config.json", "model.safetensors"]),
 }

@@ -15,11 +15,7 @@ models:
   - {name: eegdino,     repo: braindecode/eegdino-small-pretrained,          year: 2025, objective: self-distillation (DINO)}
   - {name: steegformer, repo: braindecode/STEEGFormer-small,                 year: 2025, objective: MAE}
   - {name: neurorvq,    repo: braindecode/neurorvq-eeg-pretrained,           year: 2025, objective: RVQ tokens+masked}
-  - {name: zuna,        repo: braindecode/ZUNA,                              year: 2026, objective: encoder-decoder rectified flow}
   - {name: pratibha2,   repo: braindecode/pratibha2-pretrained,              year: 2026, objective: masked modelling}
   - {name: axon,        repo: MannasAI/axon-eeg,                             year: 2026, objective: masked modelling}
-excluded:
-  - {name: epint,   reason: "patch-wise LayerNorm fixes the input to exactly 12 s; cannot read the 10-s page"}
-  - {name: csbrain, reason: "no public checkpoint (EEG-FM-Bench model)"}
-arms: [pretrained, random-init twin (seed 0, same config), pretrained with per-channel z-score input]
-references: [constant, waveform, bandpower, oracle_csd, oracle_matched_filter, oracle_beamformer_mf, oracle_conjunctive, ideal_reader, randconv]
+arms: [pretrained, random-init twin (seed 0, same config; seeds 1-2 for robustness)]
+references: [constant, waveform, bandpower, bandpower_global, spike, expert, csd, randconv]   # eegness/refs3.py
